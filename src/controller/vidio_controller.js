@@ -9,7 +9,7 @@ import { uploadCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 const getAllVideos = asyncHandler(async (req, res) => {
   const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query;
 
-  const filter = {};
+  const filter = { isPublished: true };
 
   if (query) {
     filter.title = { $regex: query, $options: "i" };
@@ -24,6 +24,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
   };
 
   const videos = await Video.find(filter)
+    .populate("owner", "username fullname avatar")
     .sort(sortVideo)
     .skip((Number(page) - 1) * Number(limit))
     .limit(Number(limit));
@@ -116,7 +117,10 @@ const getVideoById = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid video ID");
   }
 
-  const video = await Video.findById(videoId);
+  const video = await Video.findById(videoId).populate(
+    "owner",
+    "username fullname avatar"
+  );
 
   if (!video) {
     throw new ApiError(404, "Video not found");

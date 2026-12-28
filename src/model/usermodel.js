@@ -44,6 +44,14 @@ const userSchema = new Schema(
     refreshToken: {
       type: String,
     },
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpiry: {
+      type: Date,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -66,6 +74,58 @@ userSchema.methods.isPasswordCorrect = async function (password) {
   return await bcrypt.compare(password, this.password);
 };
 
+const EXPIRY_UNITS = {
+  s: "s",
+  sec: "s",
+  secs: "s",
+  second: "s",
+  seconds: "s",
+  m: "m",
+  min: "m",
+  mins: "m",
+  mim: "m",
+  minute: "m",
+  minutes: "m",
+  h: "h",
+  hr: "h",
+  hrs: "h",
+  hour: "h",
+  hours: "h",
+  d: "d",
+  day: "d",
+  days: "d",
+  w: "w",
+  week: "w",
+  weeks: "w",
+  y: "y",
+  yr: "y",
+  yrs: "y",
+  year: "y",
+  years: "y",
+};
+
+// jsonwebtoken rejects values like "15mim" or "15 minutes" with a 500 error.
+// Normalise common spellings and fall back to a safe default instead of crashing.
+function normalizeExpiry(value, fallback, name) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return fallback;
+  }
+
+  const compact = String(value).trim().toLowerCase().replace(/\s+/g, "");
+
+  if (/^\d+$/.test(compact)) {
+    return Number(compact);
+  }
+
+  const match = compact.match(/^(\d+(?:\.\d+)?)([a-z]+)$/);
+  if (match && EXPIRY_UNITS[match[2]]) {
+    return `${match[1]}${EXPIRY_UNITS[match[2]]}`;
+  }
+
+  console.warn(`Invalid ${name}="${value}". Falling back to "${fallback}".`);
+  return fallback;
+}
+
 userSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     {
@@ -75,7 +135,11 @@ userSchema.methods.generateAccessToken = function () {
     },
     process.env.ACCESS_TOKEN_SECRET,
     {
-      expiresIn: process.env.ACCESS_TOKEN_EXPIRY,
+      expiresIn: normalizeExpiry(
+        process.env.ACCESS_TOKEN_EXPIRY,
+        "15m",
+        "ACCESS_TOKEN_EXPIRY"
+      ),
     }
   );
 };
@@ -89,7 +153,11 @@ userSchema.methods.generateRefreshToken = function () {
     },
     process.env.REFRESH_TOKEN_SECRET,
     {
-      expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
+      expiresIn: normalizeExpiry(
+        process.env.REFRESH_TOKEN_EXPIRY,
+        "10d",
+        "REFRESH_TOKEN_EXPIRY"
+      ),
     }
   );
 };

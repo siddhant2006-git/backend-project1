@@ -3,12 +3,16 @@ import { ApiError } from "../src/utils/ApiError.js";
 import jwt from "jsonwebtoken";
 import { User } from "../src/model/usermodel.js";
 
-// working of next- to next for working the page
+// working of next- next can be used to pass the route next controller validation 
 export const verifyJwt = asyncHandler(async (req, res, next) => {
   try {
+    // An explicit Authorization header wins over the cookie, so a freshly
+    // refreshed in-memory token is not shadowed by an expired cookie.
+
+    // bearer
     const token =
-      req.cookies?.accessToken ||
-      req.header("Authorization")?.replace(/^Bearer\s+/i, "");
+      req.header("Authorization")?.replace(/^Bearer\s+/i, "") ||
+      req.cookies?.accessToken;
 
     if (!token) {
       throw new ApiError(401, "unauthorised request ");
