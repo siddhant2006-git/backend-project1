@@ -48,6 +48,9 @@ function getAuthCookieOptions() {
   };
 }
 
+// Object.fromEntries() -it convert into array to object .
+//Object.entries - object convert into array 
+// req.body - it is object that can be store the value sent by client storw themselves .
 const registerUser = asyncHandler(async (req, res) => {
   const body = Object.fromEntries(
     Object.entries(req.body).map(([key, value]) => [

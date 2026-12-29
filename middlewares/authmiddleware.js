@@ -9,7 +9,7 @@ export const verifyJwt = asyncHandler(async (req, res, next) => {
     // An explicit Authorization header wins over the cookie, so a freshly
     // refreshed in-memory token is not shadowed by an expired cookie.
 
-    // bearer
+    // bearer - it can make to help tranfer the accesstoken from the browers with refrence of cookie .
     const token =
       req.header("Authorization")?.replace(/^Bearer\s+/i, "") ||
       req.cookies?.accessToken;
