@@ -5,6 +5,10 @@ import { Tweet } from "../model/tweets.js";
 import { Comment } from "../model/comment.js";
 import { deleteFromCloudinary, uploadCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import {
+  generateAccessTokenandRefreshToken,
+  getAuthCookieOptions,
+} from "../services/session_service.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import crypto from "crypto";
@@ -17,35 +21,6 @@ function removeTempFile(filePath) {
   if (filePath && fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);
   }
-}
-
-const generateAccessTokenandRefreshToken = async (userId) => {
-  try {
-    const user = await User.findById(userId);
-    if (!user) {
-      throw new ApiError(404, "User not found");
-    }
-
-    const accesstoken = user.generateAccessToken();
-    const refreshToken = user.generateRefreshToken();
-    user.refreshToken = refreshToken;
-    await user.save({ validateBeforeSave: false });
-
-    return { accesstoken, refreshToken };
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw new ApiError(500, "Something went wrong while generating tokens");
-  }
-};
-
-function getAuthCookieOptions() {
-  const isProduction = process.env.NODE_ENV === "production";
-  return {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? "none" : "lax",
-    path: "/",
-  };
 }
 
 // Object.fromEntries() -it convert into array to object .
